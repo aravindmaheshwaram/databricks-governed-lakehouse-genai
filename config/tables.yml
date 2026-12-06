@@ -1,0 +1,30 @@
+feeds:
+  - name: customers
+    source_path: /Volumes/manufacturing_dev/bronze/landing/customers
+    format: csv
+    target_table: customers_raw
+    load_type: scd2
+    keys: [customer_id]
+    sequence_by: updated_at
+
+  - name: products
+    source_path: /Volumes/manufacturing_dev/bronze/landing/products
+    format: csv
+    target_table: products_raw
+    load_type: scd1
+    keys: [product_id]
+    sequence_by: updated_at
+
+  - name: orders
+    source_path: /Volumes/manufacturing_dev/bronze/landing/orders
+    format: json
+    target_table: orders_raw
+    load_type: append
+    keys: [order_id, line_no]
+
+  - name: returns
+    source_path: /Volumes/manufacturing_dev/bronze/landing/returns
+    format: csv
+    target_table: returns_raw
+    load_type: append
+    keys: [return_id]

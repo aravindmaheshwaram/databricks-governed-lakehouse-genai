@@ -1,4 +1,11 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# dependencies = [
+#   "faker",
+# ]
+# ///
 # MAGIC %md
 # MAGIC # Synthetic data generator
 # MAGIC Writes daily customers, products, orders and returns files into the landing volume.
