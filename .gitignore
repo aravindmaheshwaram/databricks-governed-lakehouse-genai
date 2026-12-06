@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Databricks
+.databricks/
+.bundle/
+
+# Secrets - never commit these
+.env
+*.pem
+*token*
+.databrickscfg
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
