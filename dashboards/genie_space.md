@@ -9,7 +9,6 @@ Genie generates SQL against Unity Catalog tables and runs it as the signed-in us
 |---|---|
 | `manufacturing_dev.gold.fact_product_margin` | Revenue, cost, margin and returns (order date x product x customer) |
 | `manufacturing_dev.gold.dim_customer` | Customer history (SCD2) with `valid_from`, `valid_to`, `is_current` |
-| `manufacturing_dev.governance.access_policy` | Required because the row filter and column masks read it (see Security notes) |
 
 Column descriptions come from Unity Catalog comments defined in
 `pipelines/gold/build_gold.py`. Column synonyms are set in the Resources tab:
@@ -83,7 +82,6 @@ Security
 - Queries run as the signed-in user; row filters and column masks apply.
 - If cost, gross margin or margin % come back NULL, explain that they are restricted
   to finance users rather than saying there is no data.
-- access_policy is used only by security policies. Never query it directly or show its contents.
 ```
 
 ## Measures and filters (Examples tab)
@@ -197,7 +195,7 @@ ORDER BY net_revenue DESC;
 | Top 3 frozen products by profit | Maps "frozen" to Frozen Meals and "profit" to gross margin | Pass |
 | Net revenue by region | As of order date, no join (West $188.9K, Southeast $161.1K) | Pass |
 | Net revenue by current customer region | Joins dim_customer on is_current (West $190.7K, Southeast $151.5K) | Pass after adding trusted example 8 |
-| Margin by region (restricted user) | Only entitled regions, margin NULL, restriction explained | Pass |
+| Margin by region (user in region_midwest + region_west only) | Only those regions, margin NULL, restriction explained | Pass |
 
 Both region views total $689,682.11. The difference between them shows revenue moving
 with customers who changed region (SCD2).
@@ -208,6 +206,6 @@ with customers who changed region (SCD2).
 - Format assistance and entity matching are disabled on `fact_product_margin` because the
   table has a row filter; sampling values could expose restricted rows. Valid values are
   documented in the instructions instead.
-- The row filter and masks currently read `governance.access_policy`, so that table is
-  attached to the agent. Planned change: move to group-based policy functions so no
-  entitlement table needs to be attached.
+- Row filter and masks use group membership (is_account_group_member), so no
+  entitlement table is attached to the agent. Validated with a restricted user in
+  region_midwest and region_west: Genie returned only those regions with margin NULL.
