@@ -1,6 +1,6 @@
 # Governed Lakehouse + GenAI Assistant on Databricks
 
-An end-to-end reference project on **Databricks Free Edition** for a fictional food distribution company. It builds governed margin reporting and adds an AI assistant that answers both numbers questions and policy questions.
+An end-to-end reference project on **Databricks Free Edition** for a fictional food manufacturer selling to retailers. It builds governed margin reporting and adds an AI assistant that answers both numbers questions and policy questions
 
 > All data in this repo is **synthetic** (generated with Python + Faker). No real company data, code or table names are used.
 
@@ -16,6 +16,14 @@ An end-to-end reference project on **Databricks Free Edition** for a fictional f
 | GenAI / RAG | Retrieval over policy documents (pricing rules, returns policy) + a simple agent |
 | CI/CD | Databricks Asset Bundles + GitHub Actions (dev → prod) |
 | Orchestration | Lakeflow Jobs with for-each over the config table |
+
+## Naming conventions
+
+| Level | Pattern | This project |
+|---|---|---|
+| Catalog | `<domain>_<env>` | `manufacturing_dev` (prod: `manufacturing_prod`) |
+| Schema | medallion layer | `bronze`, `silver`, `gold`, `config` |
+| Volume | landing zone | `manufacturing_dev.bronze.landing` |
 
 ## Architecture
 
@@ -50,7 +58,7 @@ landing volume (CSV/JSON)
 ## How to run
 
 1. Clone this repo into Databricks as a **Git folder** (Workspace → Create → Git folder).
-2. Run `setup/00_setup_catalog` to create the schemas and the landing volume.
+2. Run `setup/00_setup_catalog` to create the `manufacturing_dev` catalog, schemas and landing volume.
 3. Run `data_generator/generate_data` to write 7 days of synthetic files.
 4. _Pipeline, governance and GenAI steps are added as the project progresses._
 

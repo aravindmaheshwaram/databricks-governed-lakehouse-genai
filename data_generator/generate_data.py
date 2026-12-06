@@ -24,14 +24,14 @@ fake = Faker()
 Faker.seed(42)
 random.seed(42)
 
-BASE = "/Volumes/workspace/bronze/landing"
+BASE = "/Volumes/manufacturing_dev/bronze/landing"
 START = date(2026, 11, 1)
 DAYS = 7
 REGIONS = ["Northeast", "Southeast", "Midwest", "West"]
 CHANNELS = ["Grocery", "Convenience", "Foodservice", "Club"]
 # cost as a share of list price, by category
-CATEGORIES = {"Bakery": (0.55, 0.70), "Dairy": (0.65, 0.80),
-              "Produce": (0.50, 0.70), "Frozen": (0.60, 0.75)}
+CATEGORIES = {"Snacks": (0.55, 0.70), "Beverages": (0.60, 0.75),
+              "Frozen Meals": (0.60, 0.75), "Canned Goods": (0.50, 0.65)}
 
 def write(df, entity, day, fmt="csv"):
     path = f"{BASE}/{entity}/{day:%Y-%m-%d}"
