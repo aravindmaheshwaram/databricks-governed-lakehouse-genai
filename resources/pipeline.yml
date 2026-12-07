@@ -1,0 +1,17 @@
+resources:
+  pipelines:
+    lakehouse_pipeline:
+      name: manufacturing_lakehouse_${bundle.target}
+      catalog: ${var.catalog}
+      schema: bronze
+      serverless: true
+      root_path: ../pipelines
+      libraries:
+        - glob:
+            include: ../pipelines/bronze/**
+        - glob:
+            include: ../pipelines/silver/**
+        - glob:
+            include: ../pipelines/gold/**
+      configuration:
+        catalog: ${var.catalog}
