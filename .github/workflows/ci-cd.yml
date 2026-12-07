@@ -19,6 +19,26 @@ env:
   DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
 
 jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Set up Java (for local Spark)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install test dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Run pytest
+        run: python -m pytest -v
+
   validate:
     name: Validate bundle
     runs-on: ubuntu-latest
@@ -36,7 +56,7 @@ jobs:
 
   deploy-dev:
     name: Deploy to dev
-    needs: validate
+    needs: [test, validate]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -47,7 +67,7 @@ jobs:
 
   deploy-release:
     name: Deploy to ${{ inputs.target }}
-    needs: validate
+    needs: [test, validate]
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: ${{ inputs.target }}
