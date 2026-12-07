@@ -1,0 +1,37 @@
+resources:
+  jobs:
+    lakehouse_job:
+      name: manufacturing_lakehouse_job_${bundle.target}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ../setup/00_setup_catalog.ipynb
+
+        - task_key: governance
+          depends_on:
+            - task_key: setup
+          notebook_task:
+            notebook_path: ../governance/01_access_policies.ipynb
+
+        - task_key: load_config
+          depends_on:
+            - task_key: setup
+          notebook_task:
+            notebook_path: ../config/load_config.ipynb
+
+        - task_key: generate_data
+          depends_on:
+            - task_key: setup
+          notebook_task:
+            notebook_path: ../data_generator/generate_data.py
+
+        - task_key: lakehouse_pipeline
+          depends_on:
+            - task_key: governance
+            - task_key: load_config
+            - task_key: generate_data
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.lakehouse_pipeline.id}

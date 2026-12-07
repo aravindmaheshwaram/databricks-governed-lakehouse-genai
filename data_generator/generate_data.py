@@ -31,7 +31,10 @@ fake = Faker()
 Faker.seed(42)
 random.seed(42)
 
-BASE = "/Volumes/manufacturing_dev/bronze/landing"
+dbutils.widgets.text("catalog", "manufacturing_dev", "Catalog")
+catalog = dbutils.widgets.get("catalog")
+BASE = f"/Volumes/{catalog}/bronze/landing"
+
 START = date(2026, 11, 1)
 DAYS = 7
 REGIONS = ["Northeast", "Southeast", "Midwest", "West"]
