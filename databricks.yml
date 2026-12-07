@@ -14,9 +14,12 @@ variables:
 
 targets:
   dev:
-    # Development copy: resources prefixed with [dev user], schedules paused.
+    # Development copy: schedules paused, dev pipeline settings.
+    # Names already end with the target (e.g. _dev), so no extra prefix.
     mode: development
     default: true
+    presets:
+      name_prefix: ""
     workspace:
       host: https://dbc-97a45e06-1ef8.cloud.databricks.com
     variables:
