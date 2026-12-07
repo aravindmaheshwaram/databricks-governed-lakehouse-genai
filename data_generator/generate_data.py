@@ -3,7 +3,7 @@
 # [tool.databricks.environment]
 # environment_version = "6"
 # dependencies = [
-#   "faker",
+#   "faker==39.0.0",
 # ]
 # ///
 # MAGIC %md
@@ -11,10 +11,11 @@
 # MAGIC Writes daily customers, products, orders and returns files into the landing volume.
 # MAGIC - Customers change region daily → source for SCD Type 2
 # MAGIC - Orders include a few planted bad rows → caught by pipeline expectations
+# MAGIC - Faker version pinned and generators seeded → same data in every environment
 
 # COMMAND ----------
 
-# MAGIC %pip install faker
+# MAGIC %pip install faker==39.0.0
 
 # COMMAND ----------
 
@@ -22,14 +23,17 @@ dbutils.library.restartPython()
 
 # COMMAND ----------
 
+# Setup: seeded generators, target volume and reference lists.
+# A private RNG plus a pinned Faker version give identical data in dev, qa and prod.
 import os, random
 from datetime import date, timedelta
 import pandas as pd
 from faker import Faker
 
+SEED = 42
+rng = random.Random(SEED)    # private generator: same seed -> same data in every environment
 fake = Faker()
-Faker.seed(42)
-random.seed(42)
+fake.seed_instance(SEED)
 
 dbutils.widgets.text("catalog", "manufacturing_dev", "Catalog")
 catalog = dbutils.widgets.get("catalog")
@@ -54,12 +58,14 @@ def write(df, entity, day, fmt="csv"):
 
 # COMMAND ----------
 
+# Master data: 200 customers and 80 products.
+# Unit cost is a category-based share of list price, so margins stay realistic.
 def make_customers(n=200):
     return pd.DataFrame([{
         "customer_id": f"C{i:05d}",
         "customer_name": fake.company(),
-        "region": random.choice(REGIONS),
-        "channel": random.choice(CHANNELS),
+        "region": rng.choice(REGIONS),
+        "channel": rng.choice(CHANNELS),
         "city": fake.city(),
         "updated_at": f"{START}T00:00:00",
     } for i in range(1, n + 1)])
@@ -67,27 +73,31 @@ def make_customers(n=200):
 def make_products(n=80):
     rows = []
     for i in range(1, n + 1):
-        cat = random.choice(list(CATEGORIES))
-        price = round(random.uniform(2, 15), 2)
+        cat = rng.choice(list(CATEGORIES))
+        price = round(rng.uniform(2, 15), 2)
         lo, hi = CATEGORIES[cat]
         rows.append({
             "product_id": f"P{i:04d}",
             "product_name": f"{fake.word().title()} {cat}",
             "category": cat,
             "list_price": price,
-            "unit_cost": round(price * random.uniform(lo, hi), 2),
+            "unit_cost": round(price * rng.uniform(lo, hi), 2),
             "updated_at": f"{START}T00:00:00",
         })
     return pd.DataFrame(rows)
 
 # COMMAND ----------
 
+# Daily feeds:
+# - change_customers: a few customers move region each day (drives SCD2)
+# - make_orders: 500 order lines per day, with planted bad rows for expectations
+# - make_returns: about 3% of valid lines returned, with a reason
 def change_customers(customers, day, k=5):
     """A few customers move region each day: the source of SCD2 history."""
-    idx = random.sample(range(len(customers)), k)
+    idx = rng.sample(range(len(customers)), k)
     for i in idx:
         old = customers.at[i, "region"]
-        customers.at[i, "region"] = random.choice([r for r in REGIONS if r != old])
+        customers.at[i, "region"] = rng.choice([r for r in REGIONS if r != old])
         customers.at[i, "updated_at"] = f"{day}T06:00:00"
     return customers.loc[idx].copy()
 
@@ -95,19 +105,19 @@ def make_orders(day, customers, products, n=500):
     cust_ids = customers["customer_id"].tolist()
     rows = []
     for i in range(n):
-        p = products.iloc[random.randrange(len(products))]
+        p = products.iloc[rng.randrange(len(products))]
         rows.append({
             "order_id": f"O{day:%Y%m%d}{i // 4:04d}",
             "line_no": i % 4 + 1,
             "order_date": str(day),
-            "customer_id": random.choice(cust_ids),
+            "customer_id": rng.choice(cust_ids),
             "product_id": p["product_id"],
-            "quantity": random.randint(1, 50),
-            "unit_price": round(p["list_price"] * random.uniform(0.90, 1.00), 2),
+            "quantity": rng.randint(1, 50),
+            "unit_price": round(p["list_price"] * rng.uniform(0.90, 1.00), 2),
         })
     # planted bad rows for expectations to catch
     rows[0]["customer_id"] = None
-    for r in random.sample(rows[1:], 3):
+    for r in rng.sample(rows[1:], 3):
         r["quantity"] = -r["quantity"]
     return pd.DataFrame(rows)
 
@@ -118,13 +128,15 @@ def make_returns(day, orders):
         "order_id": s["order_id"].values,
         "line_no": s["line_no"].values,
         "return_date": str(day),
-        "return_qty": [random.randint(1, q) for q in s["quantity"]],
-        "reason": [random.choice(["Damaged", "Expired", "Wrong item", "Overstock"])
+        "return_qty": [rng.randint(1, q) for q in s["quantity"]],
+        "reason": [rng.choice(["Damaged", "Expired", "Wrong item", "Overstock"])
                    for _ in range(len(s))],
     })
 
 # COMMAND ----------
 
+# Day 1 writes full customers and products; later days write only changed customers.
+# Orders and returns are written every day.
 customers = make_customers()
 products = make_products()
 write(customers, "customers", START)
@@ -140,9 +152,11 @@ for d in range(DAYS):
 
 # COMMAND ----------
 
+# Quick check: orders landed in the volume.
 display(spark.read.option("recursiveFileLookup", "true").json(f"{BASE}/orders"))
 
 # COMMAND ----------
 
+# Quick check: customer history per customer (initial row + region changes).
 display(spark.read.option("recursiveFileLookup", "true").option("header", True)
         .csv(f"{BASE}/customers").orderBy("customer_id", "updated_at"))
