@@ -35,3 +35,15 @@ resources:
             - task_key: generate_data
           pipeline_task:
             pipeline_id: ${resources.pipelines.lakehouse_pipeline.id}
+
+        - task_key: build_policy_index
+          depends_on:
+            - task_key: setup
+          notebook_task:
+            notebook_path: ../genai/01_build_policy_index.ipynb
+
+        - task_key: evaluate_policy_assistant
+          depends_on:
+            - task_key: build_policy_index
+          notebook_task:
+            notebook_path: ../genai/02_ask_policy_assistant.ipynb
