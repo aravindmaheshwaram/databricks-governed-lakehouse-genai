@@ -73,10 +73,12 @@ Valid values
 
 Conventions
 - "Sales" or "revenue" means net revenue unless the user says gross.
-- "Profit" means gross margin.
 - Show percentages with 1 decimal place.
 - Sort rankings descending and limit "top N" questions to N rows.
 - When describing rankings, state positions exactly as they appear in the query results.
+- "Profit" means the gross margin amount ($).
+- "Profitable" / "profitability" / "least or most profitable" means margin %
+  (SUM(gross_margin) / SUM(net_revenue)); rank by margin %, not by the amount.
 
 Security
 - Queries run as the signed-in user; row filters and column masks apply.
@@ -186,19 +188,28 @@ GROUP BY c.region
 ORDER BY net_revenue DESC;
 ```
 
+### 9. Which category is least profitable?
+```sql
+SELECT category,
+       ROUND(SUM(gross_margin) / SUM(net_revenue) * 100, 1) AS margin_pct,
+       ROUND(SUM(gross_margin), 2) AS gross_margin
+FROM manufacturing_dev.gold.fact_product_margin
+GROUP BY category
+ORDER BY margin_pct ASC;
+```
+
 ## Validation results
 
 | Test question | Expected behavior | Result |
 |---|---|---|
-| Which category is least profitable? | Frozen Meals lowest margin % (25.8%); totals match dashboard ($216.2K) | Pass; narrative ranking error found and fixed via instruction |
-| Compare margin between Grocery and Club | 31.5% vs 31.0% | Pass |
+| Which category is least profitable? | Frozen Meals lowest margin % (25.3%); totals match dashboard ($209.8K) | Pass after adding trusted example 9 (margin % vs margin $ ambiguity) |
+| Compare margin between Grocery and Club | 30.9% vs 31.0% | Pass |
 | Top 3 frozen products by profit | Maps "frozen" to Frozen Meals and "profit" to gross margin | Pass |
-| Net revenue by region | As of order date, no join (West $188.9K, Southeast $161.1K) | Pass |
-| Net revenue by current customer region | Joins dim_customer on is_current (West $190.7K, Southeast $151.5K) | Pass after adding trusted example 8 |
+| Net revenue by region | As of order date, no join (Northeast $181.5K, West $170.6K) | Pass |
+| Net revenue by current customer region | Joins dim_customer on is_current (Northeast $182.2K, West $165.4K) | Pass after adding trusted example 8 |
 | Margin by region (user in region_midwest + region_west only) | Only those regions, margin NULL, restriction explained | Pass |
 
-Both region views total $689,682.11. The difference between them shows revenue moving
-with customers who changed region (SCD2).
+Both region views total $671,548.67. The difference between them shows revenue moving with customers who changed region (SCD2).
 
 ## Security notes
 
