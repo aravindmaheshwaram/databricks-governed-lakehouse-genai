@@ -1,0 +1,28 @@
+flowchart TB
+    subgraph SRC[Sources]
+        direction LR
+        G[Data generator] --> V[(Landing volume<br/>CSV / JSON)]
+        C[config/tables.yml] --> CT[(config.ingestion_feeds)]
+    end
+
+    subgraph LH[Medallion lakehouse - Unity Catalog]
+        direction LR
+        B[Bronze<br/>raw tables] -->|expectations<br/>AUTO CDC| S[Silver<br/>SCD1/SCD2 dims, facts]
+        S --> GD[Gold<br/>fact_product_margin<br/>dim_customer]
+    end
+
+    subgraph USE[Governed consumption]
+        direction LR
+        P{{Row filter +<br/>column masks}} --> D[AI/BI dashboard]
+        P --> GN[Genie]
+    end
+
+    subgraph AI[GenAI]
+        direction LR
+        DOC[Policy docs] --> E[(genai.policy_chunks<br/>embeddings)] --> R[RAG assistant]
+    end
+
+    V -->|Auto Loader| B
+    CT -.->|feed config| B
+    GD --> P
+    USE ~~~ AI
